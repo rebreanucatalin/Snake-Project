@@ -4,6 +4,7 @@
 #include <vector>
 
 #include "Position.hpp"
+#include "Snake.hpp"
 
 struct Board {
     int width;
@@ -13,3 +14,4 @@ struct Board {
 
 void build_board(Board& board, int w, int h);
 bool check_wall(const Board& board, Position pos);
+Position spawn_food(const Board& board, const Snake& snake);

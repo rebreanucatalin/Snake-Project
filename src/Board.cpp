@@ -1,5 +1,7 @@
 #include "Board.hpp"
 
+#include <cstdlib>
+
 void build_board(Board& board, int w, int h) {
     board.width = w;
     board.height = h;
@@ -21,4 +23,20 @@ bool check_wall(const Board& board, Position pos) {
         return true;
     }
     return board.grid[pos.y][pos.x] == '#';
+}
+
+Position spawn_food(const Board& board, const Snake& snake) {
+    Position food;
+    bool valid = false;
+
+    while (!valid) {
+        food.x = std::rand() % board.width;
+        food.y = std::rand() % board.height;
+
+        if (!check_wall(board, food) && !is_on_snake(snake, food)) {
+            valid = true;
+        }
+    }
+
+    return food;
 }

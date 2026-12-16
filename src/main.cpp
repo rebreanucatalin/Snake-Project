@@ -1,4 +1,6 @@
 #include <chrono>
+#include <cstdlib>
+#include <ctime>
 #include <iostream>
 #include <thread>
 
@@ -9,15 +11,59 @@
 #include "Position.hpp"
 #include "Snake.hpp"
 
+int ask_board_size() {
+    int choice = 0;
+
+    while (choice < 1 || choice > 3) {
+        std::cout << "Welcome to the game Snake\n";
+        std::cout << "Choose the size:\n";
+        std::cout << "1. Small (15x15)\n";
+        std::cout << "2. Medium (20x20)\n";
+        std::cout << "3. Big (30x20)\n";
+        std::cout << "Your choice : ";
+
+        std::cin >> choice;
+
+        if (std::cin.fail()) {
+            std::cin.clear();
+            std::cin.ignore(1000, '\n');
+            choice = 0;
+        }
+
+        if (choice < 1 || choice > 3) {
+            std::cout << "Wrong chioce. Try again! \n";
+        }
+    }
+
+    return choice;
+}
+
 int main() {
+    std::srand(std::time(0));
+
+    int size_choice = ask_board_size();
+    int width = 20;
+    int height = 20;
+
+    if (size_choice == 1) {
+        width = 15;
+        height = 15;
+    } else if (size_choice == 2) {
+        width = 20;
+        height = 20;
+    } else if (size_choice == 3) {
+        width = 30;
+        height = 20;
+    }
+
     Board board;
-    build_board(board, 20, 15);
+    build_board(board, width, height);
 
     Snake snake;
     Position start = {board.width / 2, board.height / 2};
     start_snake(snake, start, 3);
 
-    Position food = {5, 5};
+    Position food = spawn_food(board, snake);
 
     terminal_ctrl::RawModeGuard raw_mode {};
     terminal_ctrl::save_default_attributes();
@@ -53,10 +99,14 @@ int main() {
             if (check_wall(board, next)) {
                 running = false;
             } else {
-                move_snake(snake, false);
+                bool ate = (next == food);
+                move_snake(snake, ate);
 
                 if (hit_itself(snake)) {
                     running = false;
+                } else if (ate) {
+                    snake.score += 10;
+                    food = spawn_food(board, snake);
                 }
             }
         }
@@ -68,5 +118,5 @@ int main() {
     terminal_ctrl::set_cursor_visibility(true);
     terminal_ctrl::clear_screen();
 
-    std::cout << "Game Over! Score: " << snake.score << "\n";
+    std::cout << "Game Over! Final score : " << snake.score << "\n";
 }
