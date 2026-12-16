@@ -14,7 +14,10 @@ FetchContent_MakeAvailable(terminal_ctrl)
 add_executable(snake
     src/main.cpp
     src/Board.cpp
+    src/Snake.cpp
+    src/Display.cpp
 )
+
 target_compile_features(snake PRIVATE cxx_std_20)
 
 target_link_libraries(snake PRIVATE terminal_ctrl)
