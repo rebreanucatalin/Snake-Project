@@ -4,7 +4,7 @@
 #include <string>
 #include <terminal_ctrl.hpp>
 
-void draw_game(const Board& board, const Snake& snake, Position food) {
+void draw_game(const Board& board, const Snake& snake, Position food, const Modifier& mod, ModifierType active_effect, int effect_timer) {
     terminal_ctrl::set_cursor_position(1, 1);
 
     std::string screen;
@@ -23,6 +23,8 @@ void draw_game(const Board& board, const Snake& snake, Position food) {
                 screen += 'o';
             } else if (current == food) {
                 screen += '.';
+            } else if (mod.on_board && current == mod.pos) {
+                screen += get_modifier_symbol(mod.type);
             } else {
                 screen += ' ';
             }
@@ -31,7 +33,19 @@ void draw_game(const Board& board, const Snake& snake, Position food) {
     }
 
     screen += "Score: " + std::to_string(snake.score) + "   \n";
-    screen += "Arrows: move | ESC: quit\n";
+
+    if (active_effect == ModifierType::Freeze) {
+        screen += "Effect: FREEZE (" + std::to_string(effect_timer) + ")  \n";
+    } else if (active_effect == ModifierType::Slow) {
+        screen += "Effect: SLOW (" + std::to_string(effect_timer) + ")    \n";
+    } else if (active_effect == ModifierType::Ghost) {
+        screen += "Effect: GHOST (" + std::to_string(effect_timer) + ")   \n";
+    } else {
+        screen += "Effect: None         \n";
+    }
+
+    screen += "F:Freeze S:Slow G:Ghost\n";
+    screen += "Arrows:move ESC:quit\n";
 
     std::cout << screen << std::flush;
 }

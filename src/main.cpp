@@ -8,6 +8,7 @@
 
 #include "Board.hpp"
 #include "Display.hpp"
+#include "Modifier.hpp"
 #include "Position.hpp"
 #include "Snake.hpp"
 
@@ -31,7 +32,7 @@ int ask_board_size() {
         }
 
         if (choice < 1 || choice > 3) {
-            std::cout << "Wrong chioce. Try again! \n";
+            std::cout << "Wrong choice. Try again! \n";
         }
     }
 
@@ -65,6 +66,14 @@ int main() {
 
     Position food = spawn_food(board, snake);
 
+    Modifier mod;
+    mod.on_board = false;
+    mod.type = ModifierType::None;
+
+    ModifierType active_effect = ModifierType::None;
+    int effect_timer = 0;
+    int spawn_counter = 0;
+
     terminal_ctrl::RawModeGuard raw_mode {};
     terminal_ctrl::save_default_attributes();
     terminal_ctrl::set_cursor_visibility(false);
@@ -73,7 +82,7 @@ int main() {
     bool running = true;
 
     while (running) {
-        draw_game(board, snake, food);
+        draw_game(board, snake, food, mod, active_effect, effect_timer);
 
         while (auto key = terminal_ctrl::get_key_non_blocking()) {
             if (*key == terminal_ctrl::KeyCode::KEY_ESCAPE) {
@@ -94,24 +103,65 @@ int main() {
         }
 
         if (running) {
-            Position next = get_next_pos(snake);
+            if (!mod.on_board && active_effect == ModifierType::None) {
+                spawn_counter += 1;
+                if (spawn_counter >= 35) {
+                    spawn_modifier(mod, board, snake, food);
+                    spawn_counter = 0;
+                }
+            }
 
-            if (check_wall(board, next)) {
+            Position next = get_next_pos(snake);
+            bool is_ghost = (active_effect == ModifierType::Ghost);
+
+            if (is_ghost) {
+                if (next.x <= 0) next.x = board.width - 2;
+                else if (next.x >= board.width - 1) next.x = 1;
+
+                if (next.y <= 0) next.y = board.height - 2;
+                else if (next.y >= board.height - 1) next.y = 1;
+            }
+
+            if (!is_ghost && check_wall(board, next)) {
                 running = false;
             } else {
-                bool ate = (next == food);
-                move_snake(snake, ate);
+                bool ate_food = (next == food);
+                bool should_grow = ate_food && (active_effect != ModifierType::Freeze);
 
-                if (hit_itself(snake)) {
+                snake.body.insert(snake.body.begin(), next);
+                if (!should_grow) {
+                    snake.body.pop_back();
+                }
+
+                if (!is_ghost && hit_itself(snake)) {
                     running = false;
-                } else if (ate) {
-                    snake.score += 10;
-                    food = spawn_food(board, snake);
+                } else {
+                    if (ate_food) {
+                        snake.score += 10;
+                        food = spawn_food(board, snake);
+                    }
+
+                    if (mod.on_board && next == mod.pos) {
+                        active_effect = mod.type;
+                        effect_timer = 40;
+                        mod.on_board = false;
+                    }
+                }
+            }
+
+            if (effect_timer > 0) {
+                effect_timer -= 1;
+                if (effect_timer == 0) {
+                    active_effect = ModifierType::None;
                 }
             }
         }
 
-        std::this_thread::sleep_for(std::chrono::milliseconds(150));
+        int delay = 150;
+        if (active_effect == ModifierType::Slow) {
+            delay = 260;
+        }
+        std::this_thread::sleep_for(std::chrono::milliseconds(delay));
     }
 
     terminal_ctrl::restore_default_attributes();

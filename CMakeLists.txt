@@ -1,5 +1,7 @@
 cmake_minimum_required(VERSION 3.26)
 project(Snake LANGUAGES CXX)
+set(CMAKE_EXPORT_COMPILE_COMMANDS ON)
+
 
 include(FetchContent)
 
@@ -16,7 +18,9 @@ add_executable(snake
     src/Board.cpp
     src/Snake.cpp
     src/Display.cpp
+    src/Modifier.cpp
 )
+
 
 target_compile_features(snake PRIVATE cxx_std_20)
 
